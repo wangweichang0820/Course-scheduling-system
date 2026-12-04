@@ -22,13 +22,21 @@ export const PART_TIME_FORMS = [WEEKEND_FORM, CONCENTRATED_FORM]
 
 /**
  * 按班型过滤课表可见星期列（纯展示，存储的 day_of_week 仍是真实星期）。
- * - 全日制：周一~周五
- * - 非全日制周末班：周六、周日
- * - 非全日制集中班：周四~周日
- * 班型缺失或未来新增班型时保持全部星期列。
+ * - 若传了 time_profile（带 allowed_weekdays），优先用模板的可用星期
+ * - 否则 fallback 到 class_form 硬编码：
+ *   - 全日制：周一~周五
+ *   - 非全日制周末班：周六、周日
+ *   - 非全日制集中班：周四~周日
+ * - 班型缺失或未来新增班型时保持全部星期列。
  */
-export function filterVisibleDays(days, form) {
+const DAY_NAME_TO_NUM = { '周一': 1, '周二': 2, '周三': 3, '周四': 4, '周五': 5, '周六': 6, '周日': 7 }
+export function filterVisibleDays(days, form, profile) {
   const list = days || []
+  // 优先用时间模板的 allowed_weekdays
+  if (profile && Array.isArray(profile.allowed_weekdays) && profile.allowed_weekdays.length) {
+    const allowed = new Set(profile.allowed_weekdays.map(Number))
+    return list.filter((d) => allowed.has(DAY_NAME_TO_NUM[d]))
+  }
   if (form === '全日制') {
     return list.filter((d) => d !== '周六' && d !== '周日')
   }
@@ -76,11 +84,37 @@ export function visibleTimeslots(list) {
 
 /**
  * 原始作息节次 -> 网格显示行（隐藏节次不出行）。
- * 非全日制把连排块合成一行（1-2 / 4-5 各 4 课时，晚上第6、7节各一行；第3节已隐藏），
+ * - 若传了 time_profile（带 allowed_slot_ranges），用模板定义的节次区间生成行
+ * - 否则：非全日制按 PART_TIME_BLOCKS 连排，全日制逐节展示
  * 返回行序号 period，以及该行对应的实际节次范围 periodStart / periodEnd。
  */
-export function buildDisplayTimeslots(timeslots, form) {
+export function buildDisplayTimeslots(timeslots, form, profile) {
   const list = visibleTimeslots(timeslots)
+  // 优先用时间模板的 allowed_slot_ranges
+  const ranges = profile && Array.isArray(profile.allowed_slot_ranges) ? profile.allowed_slot_ranges : null
+  if (ranges && ranges.length) {
+    const byPeriod = new Map(list.map((p) => [Number(p.period), p]))
+    const rows = []
+    for (const [start, end] of ranges) {
+      const periods = []
+      for (let n = start; n <= end; n++) {
+        if (byPeriod.has(n)) periods.push(byPeriod.get(n))
+      }
+      if (!periods.length) continue
+      const first = periods[0]
+      const last = periods[periods.length - 1]
+      rows.push({
+        period: rows.length + 1,
+        periodStart: Number(first.period),
+        periodEnd: Number(last.period),
+        label: first.period === last.period ? first.label : `第${first.period}-${last.period}节`,
+        start: first.start,
+        end: last.end,
+        hours: periods.reduce((sum, p) => sum + periodHours(p.period), 0)
+      })
+    }
+    return rows
+  }
   if (!isPartTimeForm(form)) {
     return list.map((p) => ({
       ...p,

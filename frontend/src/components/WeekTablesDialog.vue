@@ -90,6 +90,8 @@ const props = defineProps({
   classId: { type: [Number, null], default: null },
   /** 授课形式：非全日制合并节次行显示 */
   classForm: { type: String, default: '' },
+  /** 时间模板（优先于 class_form 决定可见星期/节次） */
+  timeProfile: { type: Object, default: null },
   /** 高亮（色块提醒）的教学任务 id */
   highlightTaskId: { type: Number, default: null },
   /** 排课单名称：导出文件名与首行标题都用它 */
@@ -166,7 +168,7 @@ const slotsByWeek = computed(() => {
 })
 
 /** 按班型过滤可见星期列：全日制周一~五 / 周末班周六日 / 集中班周四~日 */
-const visibleDays = computed(() => filterVisibleDays(days.value, props.classForm))
+const visibleDays = computed(() => filterVisibleDays(days.value, props.classForm, props.timeProfile))
 /** 首个可见列对应的真实星期几偏移（周六为 5） */
 const dayOffset = computed(() => {
   const first = visibleDays.value[0]
@@ -175,7 +177,7 @@ const dayOffset = computed(() => {
 })
 
 /** 简版课表的节次行（按节次序号升序） */
-const displayTimeslots = computed(() => buildDisplayTimeslots(timeslots.value, props.classForm))
+const displayTimeslots = computed(() => buildDisplayTimeslots(timeslots.value, props.classForm, props.timeProfile))
 const sortedTimeslots = computed(() =>
   [...displayTimeslots.value].sort((a, b) => (a.period || 0) - (b.period || 0))
 )

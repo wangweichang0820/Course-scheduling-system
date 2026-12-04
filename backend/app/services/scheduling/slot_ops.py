@@ -12,14 +12,16 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Course,
+    ClassRoom,
     ScheduleSheet,
     ScheduleSheetTask,
     ScheduleSlot,
+    ScheduleTimeProfile,
     Teacher,
     TeachingTask,
     Venue,
 )
-from app.services.scheduling.constants import period_text
+from app.services.scheduling.constants import DAYS, period_text
 from app.services.scheduling.progress import refresh_task_statuses
 from app.services.scheduling.serialize import (
     merged_task_ids,
@@ -187,6 +189,46 @@ def sync_merged_task(
     }
 
 
+def _check_time_profile(
+    db: Session, sheet: ScheduleSheet | None, items: list[Any]
+) -> None:
+    """排课时段必须落在班级关联的时间模板允许范围内。
+
+    班级未关联时间模板时跳过校验（兼容老数据）。
+    """
+    if sheet is None or not sheet.class_id:
+        return
+    cls = db.get(ClassRoom, sheet.class_id)
+    if cls is None or not cls.time_profile_id:
+        return
+    profile = db.get(ScheduleTimeProfile, cls.time_profile_id)
+    if profile is None:
+        return
+    allowed_days = set(int(d) for d in (profile.allowed_weekdays or []))
+    allowed_ranges = [
+        (int(r[0]), int(r[1])) for r in (profile.allowed_slot_ranges or [])
+    ]
+    if not allowed_days and not allowed_ranges:
+        return
+    for item in items:
+        dow = int(item.day_of_week)
+        sp = int(item.start_period)
+        ep = int(item.end_period or item.start_period)
+        if allowed_days and dow not in allowed_days:
+            day_name = DAYS[dow - 1] if 1 <= dow <= 7 else f"周{dow}"
+            raise ValueError(
+                f"超出时间模板限制：{profile.name} 不允许在{day_name}排课"
+                f"（允许星期：{sorted(allowed_days)}）"
+            )
+        if allowed_ranges:
+            in_range = any(start <= sp and ep <= end for start, end in allowed_ranges)
+            if not in_range:
+                raise ValueError(
+                    f"超出时间模板限制：{profile.name} 不允许在第{sp}-{ep}节排课"
+                    f"（允许节次：{allowed_ranges}）"
+                )
+
+
 def save_slot_batch(db: Session, payload: Any) -> dict:
     """周课表一次性保存：按提交的清单删除 + 新增。
 
@@ -212,6 +254,9 @@ def save_slot_batch(db: Session, payload: Any) -> dict:
                 raise ValueError(
                     f"排课周次（第 {min(outside)} 周）不在该排课单指定的排课周次内"
                 )
+
+    # 时间模板校验：排课时段必须落在班级关联的时间模板允许范围内
+    _check_time_profile(db, sheet, payload.create)
 
     task_ids = {item.task_id for item in payload.create}
     tasks = {

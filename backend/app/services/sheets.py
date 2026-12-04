@@ -17,6 +17,7 @@ from app.models import (
     ScheduleSheet,
     ScheduleSheetTask,
     ScheduleSlot,
+    ScheduleTimeProfile,
     ScheduleWeekGroup,
     Semester,
     TeachingTask,
@@ -124,13 +125,32 @@ def serialize_sheet(
     if classrooms is not None and s.class_id in classrooms:
         cls = classrooms[s.class_id]
         class_name, class_form = cls.name, (cls.class_form or "")
+        time_profile_id = cls.time_profile_id
     else:
         class_name, class_form = _class_name(db, s.class_id), _class_form(db, s.class_id)
+        time_profile_id = None
+        if s.class_id:
+            cls2 = db.get(ClassRoom, s.class_id)
+            if cls2:
+                time_profile_id = cls2.time_profile_id
+    # 携带该班级关联的时间模板（前端排课网格据此显示可用星期/节次）
+    time_profile = None
+    if time_profile_id:
+        tp = db.get(ScheduleTimeProfile, time_profile_id)
+        if tp:
+            time_profile = {
+                "id": tp.id,
+                "name": tp.name,
+                "allowed_weekdays": tp.allowed_weekdays or [],
+                "allowed_slot_ranges": tp.allowed_slot_ranges or [],
+                "default_weeks": tp.default_weeks or "",
+            }
     return {
         "id": s.id,
         "class_id": s.class_id,
         "class_name": class_name,
         "class_form": class_form,
+        "time_profile": time_profile,
         "semester": s.semester or "",
         "week_pattern": s.week_pattern or "",
         "name": s.name,

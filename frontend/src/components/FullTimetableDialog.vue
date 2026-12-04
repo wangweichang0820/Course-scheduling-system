@@ -54,7 +54,7 @@ import { exportWeeksXlsx } from '@/utils/exportTimetable'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  /** 班级标题信息：{ class_label, class_form, semester } */
+  /** 班级标题信息：{ class_label, class_form, semester, time_profile } */
   info: { type: Object, default: () => ({}) },
   items: { type: Array, default: () => [] },
   /** 该课表涉及教师的周次标注（原始标注记录，弹窗按周筛选后叠加显示） */
@@ -77,14 +77,14 @@ const dialogTitle = computed(() =>
   `完整课表 · ${props.info?.class_label || ''}${props.info?.semester ? ' · ' + props.info.semester : ''}`
 )
 
-const visibleDays = computed(() => filterVisibleDays(props.days, props.info?.class_form))
+const visibleDays = computed(() => filterVisibleDays(props.days, props.info?.class_form, props.info?.time_profile))
 const dayOffset = computed(() => {
   const first = visibleDays.value[0]
   const idx = first ? props.days.indexOf(first) : -1
   return idx > 0 ? idx : 0
 })
 const displayTimeslots = computed(() =>
-  buildDisplayTimeslots(props.timeslots, props.info?.class_form)
+  buildDisplayTimeslots(props.timeslots, props.info?.class_form, props.info?.time_profile)
 )
 /** 手机端网格最小宽度：72px 节次列 + 每天 92px + 列间隙 4px，不够时横向滑动 */
 const gridMinWidth = computed(() =>

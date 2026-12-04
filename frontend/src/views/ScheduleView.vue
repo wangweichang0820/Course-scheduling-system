@@ -215,7 +215,8 @@
       @confirm="onTasksConfirmed" />
 
     <WeekTablesDialog v-model="allWeekVisible" :sheet-id="sheetId" :class-id="sheetInfo.class_id"
-      :class-form="sheetInfo.class_form" :sheet-name="sheetInfo.name" :reload-key="allWeekReloadKey" />
+      :class-form="sheetInfo.class_form" :time-profile="sheetInfo.time_profile"
+      :sheet-name="sheetInfo.name" :reload-key="allWeekReloadKey" />
     <ScheduleExportDialog v-model="exportVisible" :sheet-id="sheetId" :sheet-name="sheetInfo.name"
       :class-form="sheetInfo.class_form" :default-semester="sheetInfo.semester" :semester-options="[]" />
     <SlotLocationDialog v-model="locVisible" :slot="locSlot" :disabled="stale || !!loadError" @saved="onLocSaved" />
@@ -289,10 +290,10 @@ const tasks = ref([])
 const timeslots = ref([])
 const days = ref([])
 
-/** 排课网格节次：非全日制按 1-2 / 4-5 合并成连排块，晚上第6、7节各自一行 */
-const editTimeslots = computed(() => buildDisplayTimeslots(timeslots.value, sheetInfo.value.class_form))
-/** 按班型过滤排课网格星期列：全日制周一~五 / 周末班周六日 / 集中班周四~日 */
-const editDays = computed(() => filterVisibleDays(days.value, sheetInfo.value.class_form))
+/** 排课网格节次：优先用时间模板的 allowed_slot_ranges，非全日制按连排块合并 */
+const editTimeslots = computed(() => buildDisplayTimeslots(timeslots.value, sheetInfo.value.class_form, sheetInfo.value.time_profile))
+/** 排课网格星期列：优先用时间模板的 allowed_weekdays，否则按班型过滤 */
+const editDays = computed(() => filterVisibleDays(days.value, sheetInfo.value.class_form, sheetInfo.value.time_profile))
 const dayOffset = computed(() => {
   const first = editDays.value[0]
   const idx = first ? days.value.indexOf(first) : -1
