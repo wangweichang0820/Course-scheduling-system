@@ -1,0 +1,30 @@
+# 构建上下文瘦身：本地 .venv 有 334M，真正进镜像的 app/ 只有 2.1M
+.venv/
+venv/
+env/
+
+# 运行时产物与本地数据（生产配置由 compose 的 env_file 注入，不打进镜像）
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+*.log
+*.err
+*.db
+*.sqlite3
+dev.db
+
+# 上传目录由 compose 绑定挂载 ./backend/uploads:/app/uploads，不烧进镜像
+uploads/
+
+# 镜像定义与测试脚本不参与运行
+Dockerfile
+.dockerignore
+tests/
+pytest.ini
+.dockerignore.bak

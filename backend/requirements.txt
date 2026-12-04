@@ -1,0 +1,26 @@
+# ---- Web ----
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+
+# ---- DB ----
+SQLAlchemy>=2.0
+PyMySQL>=1.1
+cryptography>=42
+alembic>=1.13
+
+# ---- Schema / Config ----
+pydantic>=2.7
+pydantic-settings>=2.3
+email-validator>=2.1
+
+# ---- Auth ----
+PyJWT>=2.8
+bcrypt>=4.0
+
+# ---- Image / HTTP ----
+Pillow>=10.3
+requests>=2.31
+
+# ---- Excel（往年排课数据导入 / 课表导出） ----
+openpyxl>=3.1

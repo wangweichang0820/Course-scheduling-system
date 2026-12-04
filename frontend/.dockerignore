@@ -1,0 +1,14 @@
+# 镜像只需要 nginx.conf + dist；node_modules 181M 全部不参与构建
+node_modules/
+src/
+package-lock.json
+package.json
+vite.config.js
+
+# 本地构建/开发产物
+*.log
+*.err
+dist-verify/
+.vscode/
+Dockerfile
+.dockerignore

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# 环境变量（含密码，不要提交）
+.env
+*.env
+!.env.example
+
+# 上传与运行产物
+backend/uploads/
+backend/dist/
+node_modules/
+frontend/dist/
+backup/
+*.log
+*.err
+logs/
+output/
+uploads/
+signatures/
+backend/dev.db
+
+# 个人课件与办公临时文件
+*.pptx
+.qoder-office-pptx-locks/
+
+# 根目录临时调试脚本
+/_check_venue.py
+/_test_conflict.py
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

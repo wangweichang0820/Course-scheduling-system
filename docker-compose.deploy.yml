@@ -1,0 +1,40 @@
+# 生产部署编排（宿主机 MySQL，独立库 course_scheduling_system）
+# 启动：docker compose -f docker-compose.deploy.yml up -d --build
+name: course-scheduling-system
+
+services:
+  api:
+    build: ./backend
+    image: course-scheduling-system-api:latest
+    container_name: course-scheduling-system-api
+    restart: unless-stopped
+    env_file:
+      - ./deploy/backend.env
+    environment:
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-course_scheduling_app}
+      # DB_PASSWORD 由 ./deploy/backend.env（不入库）提供，不要在此硬编码
+      DB_NAME: ${DB_NAME:-course_scheduling_system}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./backend/uploads:/app/uploads
+    networks:
+      - course-scheduling-system
+
+  web:
+    build: ./frontend
+    image: course-scheduling-system-web:latest
+    container_name: course-scheduling-system-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5585}:80"
+    depends_on:
+      - api
+    networks:
+      - course-scheduling-system
+
+networks:
+  course-scheduling-system:
+    name: course-scheduling-system-net
