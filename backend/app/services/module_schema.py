@@ -138,6 +138,26 @@ MODULE_SCHEMAS: dict[str, list[dict[str, Any]]] = {
          "required": True, "in_list": True, "sort": 3},
         {"key": "remark", "label": "备注", "sort": 90},
     ],
+    # 排课时间模板：定义某类班级可在什么时间段排课
+    "schedule_time_profile": [
+        {"key": "sort_order", "label": "顺序号", "field_type": "number", "in_list": True, "sort": 0,
+         "help": "越小越靠前"},
+        {"key": "name", "label": "模板名称", "required": True, "in_list": True, "sort": 1,
+         "aliases": ["名称", "班型名称"],
+         "help": "如「全日制」「暑期集中班」"},
+        {"key": "description", "label": "说明", "field_type": "textarea", "sort": 2},
+        {"key": "allowed_weekdays", "label": "可用星期", "required": True, "in_list": True, "sort": 3,
+         "field_type": "json",
+         "help": "JSON 数组，周一=1 ... 周日=7。例：[1,2,3,4,5] 表示工作日；[6,7] 表示周末"},
+        {"key": "allowed_slot_ranges", "label": "可用节次区间", "required": True, "in_list": True, "sort": 4,
+         "field_type": "json",
+         "help": "JSON 二维数组，每项 [起始节, 结束节]。例：[[1,2],[3,4],[5,6],[7,8]]"},
+        {"key": "default_weeks", "label": "适用周次", "sort": 5,
+         "help": "排课网格显示的默认周次范围，如 1-16、9-12"},
+        {"key": "is_system_default", "label": "系统预置", "field_type": "switch", "in_list": True,
+         "form_hidden": True, "sort": 6,
+         "help": "预置模板不可删除不可改名"},
+    ],
     # 班级已从教学任务移除：同一门课按班级分别排课，班级归属记在排课记录
     # （schedule_slots.class_id）上，所以教学任务的表单与列表里都没有班级字段
     "teaching_task": [

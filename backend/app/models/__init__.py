@@ -47,11 +47,13 @@ from app.models.teacher_mark import (
     TeacherMarkTag,
     TeacherWeekMark,
 )
+from app.models.time_profile import ScheduleTimeProfile
 from app.models.user import User
 
 __all__ = [
     "Base",
     "User",
+    "ScheduleTimeProfile",
     "Teacher",
     "ClassRoom",
     "Course",

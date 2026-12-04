@@ -3,6 +3,8 @@ from __future__ import annotations
 from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.time_profile import ScheduleTimeProfile
+
 from app.database import Base
 from app.models.base import ExtraFieldsMixin
 
@@ -52,8 +54,12 @@ class Program(Base, ExtraFieldsMixin):
         ForeignKey("departments.id", ondelete="SET NULL"), nullable=True, index=True
     )
     remark: Mapped[str] = mapped_column(Text, default="")
+    time_profile_id: Mapped[int | None] = mapped_column(
+        ForeignKey("schedule_time_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     department_ref: Mapped["Department | None"] = relationship()
+    time_profile: Mapped["ScheduleTimeProfile | None"] = relationship()
 
 
 class Teacher(Base, ExtraFieldsMixin):
@@ -121,8 +127,13 @@ class ClassRoom(Base, ExtraFieldsMixin):
     student_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     remark: Mapped[str] = mapped_column(Text, default="")
 
+    time_profile_id: Mapped[int | None] = mapped_column(
+        ForeignKey("schedule_time_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
     headteacher: Mapped["Teacher | None"] = relationship(foreign_keys=[headteacher_id])
     assistant: Mapped["Teacher | None"] = relationship(foreign_keys=[assistant_id])
     counselor: Mapped["Teacher | None"] = relationship(foreign_keys=[counselor_id])
     department_ref: Mapped["Department | None"] = relationship()
     program: Mapped["Program | None"] = relationship()
+    time_profile: Mapped["ScheduleTimeProfile | None"] = relationship()

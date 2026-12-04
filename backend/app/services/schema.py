@@ -123,6 +123,11 @@ PATCHES: list[tuple[str, str, str]] = [
     # ---- 学期：校历周次顺延区间（假期不计教学周次的 JSON 文本，空 = 不顺延）----
     ("semesters", "week_skips",
      "ALTER TABLE semesters ADD COLUMN week_skips TEXT NULL"),
+    # ---- 排课时间模板（新增表，第一次启动时 create_all 建表）----
+    ("classrooms", "time_profile_id",
+     "ALTER TABLE classrooms ADD COLUMN time_profile_id INT NULL"),
+    ("programs", "time_profile_id",
+     "ALTER TABLE programs ADD COLUMN time_profile_id INT NULL"),
 ]
 
 # 需要先删除的旧索引
@@ -226,6 +231,13 @@ FOREIGN_KEY_PATCHES: list[tuple[str, str, str]] = [
     ("venues", "building_id",
      "ALTER TABLE venues ADD FOREIGN KEY (building_id) "
      "REFERENCES buildings(id) ON DELETE CASCADE"),
+    # 时间模板外键
+    ("classrooms", "time_profile_id",
+     "ALTER TABLE classrooms ADD FOREIGN KEY (time_profile_id) "
+     "REFERENCES schedule_time_profiles(id) ON DELETE SET NULL"),
+    ("programs", "time_profile_id",
+     "ALTER TABLE programs ADD FOREIGN KEY (time_profile_id) "
+     "REFERENCES schedule_time_profiles(id) ON DELETE SET NULL"),
 ]
 
 # 已存在表新增的索引（用于导入数据与按人群查询）
@@ -458,6 +470,23 @@ def merge_duplicate_courses(conn) -> None:
 
 def apply_patches() -> None:
     with engine.begin() as conn:
+        # ---- 先确保 schedule_time_profiles 表存在 ----
+        if not _table_exists(conn, "schedule_time_profiles"):
+            conn.execute(text(
+                "CREATE TABLE schedule_time_profiles ("
+                "id INT PRIMARY KEY AUTO_INCREMENT, "
+                "name VARCHAR(64) NOT NULL UNIQUE, "
+                "description TEXT NULL, "
+                "allowed_weekdays JSON NOT NULL, "
+                "allowed_slot_ranges JSON NOT NULL, "
+                "default_weeks VARCHAR(32) NOT NULL DEFAULT '', "
+                "is_system_default INT NOT NULL DEFAULT 0, "
+                "sort_order INT NOT NULL DEFAULT 0, "
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
+                "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
+                "extra JSON NULL"
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            ))
         for table, column, ddl in PATCHES:
             if not _table_exists(conn, table) or _column_exists(conn, table, column):
                 continue
@@ -495,3 +524,65 @@ def apply_patches() -> None:
             if _foreign_key_exists(conn, table, column):
                 continue
             conn.execute(text(ddl))
+        # 预置排课时间模板 + 回填班级默认模板（幂等）
+        seed_time_profiles(conn)
+
+
+def seed_time_profiles(conn) -> None:
+    """插入 3 条默认时间模板并回填现有班级的 time_profile_id。
+
+    第一次启动时 create_all 会建好 schedule_time_profiles 表，
+    这里负责插入数据 + 关联。后续重启幂等，不影响已手动设置模板的班级。
+    """
+    if not _table_exists(conn, "schedule_time_profiles"):
+        return
+
+    defaults = [
+        # name, allowed_weekdays, allowed_slot_ranges, default_weeks, is_system_default, sort_order
+        ("全日制", "[1,2,3,4,5]", "[[1,2],[3,4],[5,6],[7,8]]", "1-16", 1, 1),
+        ("非全日制周末班", "[6,7]", "[[1,2],[3,4],[5,6],[7,8]]", "1-16", 1, 2),
+        ("非全日制集中班", "[4,5,6,7]", "[[1,2],[3,4],[5,6],[7,8]]", "1-16", 1, 3),
+    ]
+    for name, weekdays, slot_ranges, weeks, is_sys, sort in defaults:
+        # 先查是否已存在
+        exists = conn.execute(
+            text("SELECT COUNT(*) FROM schedule_time_profiles WHERE name = :n"),
+            {"n": name}
+        ).scalar() or 0
+        if exists:
+            continue
+        conn.execute(text(
+            "INSERT INTO schedule_time_profiles "
+            "(name, description, allowed_weekdays, allowed_slot_ranges, "
+            "default_weeks, is_system_default, sort_order, created_at) "
+            "VALUES (:n, '系统预置模板', :w, :s, :dw, :isd, :so, NOW())"
+        ), {"n": name, "w": weekdays, "s": slot_ranges, "dw": weeks, "isd": is_sys, "so": sort})
+
+    # 回填：classrooms / programs 按 class_form 关联默认模板
+    # 注：不能直接 JOIN（新表 collation 与 classrooms 表不一致时会报 1267 错误），
+    # 改用 Python 侧映射做 UPDATE ... WHERE class_form = :form 的批量更新
+    profiles = {
+        row[0]: row[1] for row in conn.execute(
+            text("SELECT name, id FROM schedule_time_profiles")
+        ).fetchall()
+    }
+    if _table_exists(conn, "classrooms") and _column_exists(conn, "classrooms", "class_form"):
+        for form in ("全日制", "非全日制周末班", "非全日制集中班"):
+            pid = profiles.get(form)
+            if not pid:
+                continue
+            conn.execute(text(
+                "UPDATE classrooms SET time_profile_id = :pid "
+                "WHERE (time_profile_id IS NULL OR time_profile_id = 0) "
+                "AND class_form = :f"
+            ), {"pid": pid, "f": form})
+    if _table_exists(conn, "programs") and _column_exists(conn, "programs", "class_form"):
+        for form in ("全日制", "非全日制周末班", "非全日制集中班"):
+            pid = profiles.get(form)
+            if not pid:
+                continue
+            conn.execute(text(
+                "UPDATE programs SET time_profile_id = :pid "
+                "WHERE (time_profile_id IS NULL OR time_profile_id = 0) "
+                "AND class_form = :f"
+            ), {"pid": pid, "f": form})

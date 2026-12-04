@@ -22,9 +22,7 @@ const routes = [
       { path: 'classrooms', name: 'classrooms', component: () => import('@/views/ModuleView.vue'), meta: { title: '班级', icon: 'School', entity: 'classroom', step: 2, teacher: false, group: '基础信息' } },
       { path: 'teachers', name: 'teachers', component: () => import('@/views/TeacherView.vue'), meta: { title: '任课老师', icon: 'Avatar', entity: 'teacher', step: 3, teacher: false, group: '基础信息' } },
       { path: 'courses', name: 'courses', component: () => import('@/views/ModuleView.vue'), meta: { title: '课程', icon: 'Reading', entity: 'course', step: 4, teacher: false, group: '基础信息' } },
-      {
-        // 教室场地合并为单页：左侧「校区 → 楼栋」树 + 右侧明细（楼栋 / 教室）
-        path: 'venues',
+      { path: 'venues',
         name: 'venues',
         component: () => import('@/views/VenueView.vue'),
         meta: { title: '教室场地', icon: 'OfficeBuilding', step: 5, teacher: false, group: '基础信息' },
@@ -33,6 +31,7 @@ const routes = [
           { path: ':pathMatch(.*)*', redirect: '/venues', meta: { hidden: true } }
         ]
       },
+      { path: 'schedule-time-profiles', name: 'schedule-time-profiles', component: () => import('@/views/ModuleView.vue'), meta: { title: '时间模板', icon: 'Timer', entity: 'schedule_time_profile', step: 6, teacher: false, group: '基础信息' } },
       {
         // 教学任务按授课形式拆成三个子菜单；「导入与确认」是其中一页。
         // 父级不挂组件（与「排课与课表」一致），子路由在 MainLayout 的 router-view 直接渲染，

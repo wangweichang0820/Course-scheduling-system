@@ -44,7 +44,8 @@ export const ENTITY_PATH = {
   building: 'buildings',
   venue: 'venues',
   teaching_task: 'teaching-tasks',
-  holiday: 'holidays'
+  holiday: 'holidays',
+  schedule_time_profile: 'schedule-time-profiles'
 }
 
 export const ENTITY_LABEL = {
@@ -56,7 +57,8 @@ export const ENTITY_LABEL = {
   building: '楼栋',
   venue: '教室',
   teaching_task: '教学任务',
-  holiday: '节假日'
+  holiday: '节假日',
+  schedule_time_profile: '时间模板'
 }
 
 /** 从 Content-Disposition 解析文件名（兼容 RFC 5987 的 UTF-8 文件名） */

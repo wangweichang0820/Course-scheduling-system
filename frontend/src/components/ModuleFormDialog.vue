@@ -29,8 +29,8 @@
         <el-input-number v-else-if="f.field_type === 'number'" v-model="formData[f.key]"
           :min="0" :step="f.step || 1" :precision="f.precision || 0" style="width: 100%" />
         <el-switch v-else-if="f.field_type === 'switch'" v-model="formData[f.key]" />
-        <el-input v-else-if="f.field_type === 'textarea'" v-model="formData[f.key]" type="textarea"
-          :rows="2" :placeholder="f.placeholder" clearable />
+        <el-input v-else-if="f.field_type === 'textarea' || f.field_type === 'json'" v-model="formData[f.key]" type="textarea"
+          :rows="f.field_type === 'json' ? 3 : 2" :placeholder="f.placeholder" clearable />
         <el-input v-else v-model="formData[f.key]" :placeholder="f.placeholder" clearable />
         <!-- 字段说明：el-form-item 没有 help 属性，需自行渲染 -->
         <div v-if="f.help" class="field-help">{{ f.help }}</div>

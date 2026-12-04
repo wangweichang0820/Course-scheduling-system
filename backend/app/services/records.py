@@ -11,6 +11,7 @@ from app.models import (
     ClassRoom,
     Course,
     Holiday,
+    ScheduleTimeProfile,
     Semester,
     Teacher,
     TeachingTask,
@@ -95,6 +96,13 @@ ENTITY_REGISTRY: dict[str, dict[str, Any]] = {
         "label": "节假日",
         "search": ["day", "name", "kind"],
         "default_sort": ("day", "asc"),
+    },
+    "schedule_time_profile": {
+        "model": ScheduleTimeProfile,
+        "path": "schedule-time-profiles",
+        "label": "时间模板",
+        "search": ["name", "description"],
+        "default_sort": ("sort_order", "id"),
     },
 }
 PATH_TO_ENTITY = {v["path"]: k for k, v in ENTITY_REGISTRY.items()}
@@ -493,6 +501,8 @@ def autofill_task_capacity_and_restriction(
 
 def coerce_field(field: dict[str, Any], value: Any) -> Any:
     """按字段类型转换提交值。"""
+    import json as _json
+
     if value is None or value == "":
         return None
     t = field.get("field_type", "text")
@@ -510,6 +520,14 @@ def coerce_field(field: dict[str, Any], value: Any) -> Any:
         return [int(i) for i in value] if isinstance(value, list) else value
     if t == "ref_multi":
         return [int(i) for i in value] if isinstance(value, list) else value
+    if t == "json":
+        # JSON 字段：前端提交的是字符串，需要 JSON.parse；已是 list/dict 就直接返回
+        if isinstance(value, (list, dict)):
+            return value
+        try:
+            return _json.loads(value)
+        except (TypeError, ValueError):
+            return None
     if isinstance(value, (list, tuple)):
         return [str(v) for v in value]
     return str(value)
