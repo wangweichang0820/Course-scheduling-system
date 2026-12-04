@@ -77,6 +77,10 @@ MODULE_SCHEMAS: dict[str, list[dict[str, Any]]] = {
         {"key": "account_status", "label": "登录账号", "field_type": "display", "in_list": True,
          "sort": 4, "form_hidden": True,
          "help": "用户名 = 工号；未开通时用行内「开通账号」，忘记密码用「重置密码」（重置为工号）"},
+        {"key": "email", "label": "邮箱", "sort": 5,
+         "aliases": ["电子邮件", "电子邮箱", "E-mail", "Email"], "help": "非必填"},
+        {"key": "office", "label": "办公室", "sort": 6,
+         "aliases": ["办公地点", "办公位置", "办公地址", "办公房间"], "help": "如：明理楼 302"},
         {"key": "remark", "label": "备注", "field_type": "textarea", "sort": 90,
          "aliases": ["备注信息"]},
     ],    "course": [
@@ -132,7 +136,14 @@ MODULE_SCHEMAS: dict[str, list[dict[str, Any]]] = {
          "sort": 3, "form_hidden": True},
         {"key": "room_no", "label": "房间号", "required": True, "in_list": True, "sort": 4,
          "aliases": ["教室", "教室名称", "名称", "房间"]},
-        # 教室类型 / 容量已移除（2026-11-14）：不再维护，也不参与容量 / 类型校验
+        # 教室类型 / 座位数（2026-12-04 恢复维护）：类型用于教学任务场地要求匹配，
+        # 座位数用于自动排课「容量 ≥ 班级人数」的教室筛选
+        {"key": "room_type", "label": "教室类型", "field_type": "select", "sort": 5,
+         "options": ["普通教室", "阶梯教室", "研讨室", "实验室", "机房", "报告厅"],
+         "help": "教学任务可按类型要求教室（如实验课要求实验室）"},
+        {"key": "capacity", "label": "座位数", "field_type": "number", "sort": 6,
+         "aliases": ["容量", "容纳人数", "座位容量"],
+         "help": "自动分配教室时按「座位数 ≥ 班级人数」优先匹配"},
     ],
     "holiday": [
         {"key": "day", "label": "日期", "field_type": "date", "required": True, "in_list": True, "sort": 1},

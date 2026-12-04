@@ -109,7 +109,12 @@
       <template v-else>
         <div v-if="pagedRooms.length" v-loading="loading" class="room-grid">
           <div v-for="row in pagedRooms" :key="row.id" class="room-plate">
-            <span class="room-no mono" :title="row.room_no">{{ row.room_no }}</span>
+            <div class="room-main">
+              <span class="room-no mono" :title="roomTitle(row)">{{ row.room_no }}</span>
+              <span v-if="row.room_type || row.capacity" class="room-meta">
+                {{ [row.room_type, row.capacity ? `${row.capacity}座` : ''].filter(Boolean).join(' · ') }}
+              </span>
+            </div>
             <span v-if="isAdmin" class="room-actions">
               <el-button link :icon="'EditPen'" title="编辑" @click="openEdit('venue', row)" />
               <el-button link type="danger" :icon="'Delete'" title="删除"
@@ -170,6 +175,14 @@ const campusBuildings = computed(() => buildings.value.filter((b) => b.campus_id
 
 /** 顺序号补零展示（01 / 02 …），编辑入口在行内「编辑」弹窗 */
 function orderText(c) { return String(c.sort_order ?? 0).padStart(2, '0') }
+
+/** 教室门牌悬浮提示：房间号 · 类型 · 座位数 */
+function roomTitle(v) {
+  const parts = [v.room_no]
+  if (v.room_type) parts.push(v.room_type)
+  if (v.capacity) parts.push(`${v.capacity} 座`)
+  return parts.join(' · ')
+}
 
 const buildingCountMap = computed(() => {
   const m = {}
@@ -679,6 +692,22 @@ onMounted(reloadAll)
   font-weight: 700;
   color: var(--brand-900);
   letter-spacing: 0.3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 房间号 + 类型/座位数 纵向排列 */
+.room-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-meta {
+  font-size: 12px;
+  color: var(--text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
