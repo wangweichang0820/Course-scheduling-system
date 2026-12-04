@@ -75,6 +75,8 @@ class SlotBatchItem(BaseModel):
     building: str = ""
     room_name: str = ""
     class_location: str = ""
+    # 记录来源：manual 手动排课 / auto 自动排课（移动已保存记录时透传）
+    source: str = "manual"
     # 移动已保存记录（前端拆成删旧 + 建新）时透传，避免丢失锁定 / 备注 / 线上地址
     locked: int = 0
     remark: str = ""

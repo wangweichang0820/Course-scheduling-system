@@ -348,6 +348,8 @@ def save_slot_batch(db: Session, payload: Any) -> dict:
                     "building": item.building,
                     "room_name": item.room_name,
                     "class_location": item.class_location,
+                    # 记录来源（manual 手动 / auto 自动排课）
+                    "source": getattr(item, "source", "") or "manual",
                     # 移动已保存记录时前端透传的原有字段，新增时均为默认值
                     "locked": item.locked,
                     "remark": item.remark,

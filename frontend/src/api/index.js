@@ -296,6 +296,8 @@ export const api = {
   schedDeleteSlot: (id) => http.delete(`/scheduling/slots/${id}`),
   /** 周课表一次性保存：按清单删除 + 新增（不做冲突校验） */
   schedSaveSlotBatch: (data) => http.put('/scheduling/slots/batch', data),
+  // 自动排课预览：只算不落库，返回建议 + 失败清单
+  schedAutoSchedulePreview: (data) => http.post('/scheduling/auto-schedule/preview', data),
   /** 清空排课：sheetId 有值时只清该排课单（排课单页 / 列表用）；keepLocked=false 连已锁定记录一起删 */
   schedClearSlots: (semester, classId, sheetId, keepLocked = true) =>
     http.delete('/scheduling/slots', {

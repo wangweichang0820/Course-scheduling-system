@@ -57,6 +57,8 @@
           <el-tag size="small" type="info">{{ selectedTasks.length }} 个</el-tag>
           <div class="grow" />
           <el-button type="primary" :icon="'Plus'" @click="openTaskPicker">选择教学任务</el-button>
+          <el-button v-if="isSheetMode" type="warning" :icon="'MagicStick'"
+            :disabled="!selectedTasks.length" @click="autoVisible = true">自动排课</el-button>
           <el-button v-if="isWeekend" type="success" :icon="'Grid'"
             :disabled="!checkedTasks.length || !activeGroups.length" @click="openBatchGrid">
             批量排课{{ checkedTasks.length ? `（${checkedTasks.length}）` : '' }}
@@ -217,6 +219,10 @@
     <WeekTablesDialog v-model="allWeekVisible" :sheet-id="sheetId" :class-id="sheetInfo.class_id"
       :class-form="sheetInfo.class_form" :time-profile="sheetInfo.time_profile"
       :sheet-name="sheetInfo.name" :reload-key="allWeekReloadKey" />
+
+    <!-- 自动排课：预览 + 应用 -->
+    <AutoScheduleDialog v-model="autoVisible" :sheet-id="sheetId" :tasks="selectedTasks"
+      @apply="applyAutoSchedule" />
     <ScheduleExportDialog v-model="exportVisible" :sheet-id="sheetId" :sheet-name="sheetInfo.name"
       :class-form="sheetInfo.class_form" :default-semester="sheetInfo.semester" :semester-options="[]" />
     <SlotLocationDialog v-model="locVisible" :slot="locSlot" :disabled="stale || !!loadError" @saved="onLocSaved" />
@@ -232,6 +238,7 @@ import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api'
 import { notifySheetsChanged, onSheetsChanged } from '@/utils/sheetSync'
 import TaskSelectDialog from '@/components/TaskSelectDialog.vue'
+import AutoScheduleDialog from '@/components/AutoScheduleDialog.vue'
 import WeekGridEditor from '@/components/WeekGridEditor.vue'
 import ConcentratedGrids from '@/components/ConcentratedGrids.vue'
 import WeekTablesDialog from '@/components/WeekTablesDialog.vue'
@@ -252,6 +259,8 @@ const isAdmin = computed(() => auth.isAdmin)
 /** 排课单编辑模式：/schedule/sheet/:sheetId，所有操作只作用于该排课单 */
 const sheetId = computed(() => Number(route.params.sheetId) || null)
 const isSheetMode = computed(() => isAdmin.value && !!sheetId.value)
+/** 自动排课弹窗 */
+const autoVisible = ref(false)
 const sheetInfo = ref({})
 /** 导出排课弹窗（单张排课单） */
 const exportVisible = ref(false)
@@ -809,6 +818,43 @@ function saveSuccessMessage(result) {
   const n = result.merged_sync?.classes || 0
   if (n > 0) msg += `，合班已同步 ${n} 个班级`
   return msg
+}
+
+/** 自动排课应用：把建议走现有保存链路落库（source=auto）。
+ *  成功后刷新任务表 / 课表，与手动保存同一套刷新逻辑 */
+async function applyAutoSchedule(suggestions, cb) {
+  const payload = {
+    create: suggestions.map((s) => ({
+      task_id: s.task_id,
+      day_of_week: s.day_of_week,
+      start_period: s.start_period,
+      end_period: s.end_period,
+      week_pattern: s.week_pattern,
+      venue_id: s.venue_id || null,
+      source: 'auto',
+    })),
+    delete_ids: [],
+  }
+  try {
+    const result = await submitBatch(payload)
+    if (result === null) {
+      cb?.done?.(false)
+      return
+    }
+    ElMessage.success(`自动排课完成：已写入 ${suggestions.length} 条排课${saveSuccessMessage(result)}`)
+    notifySheetsChanged([sheetId.value])
+    tasksTableRef.value?.clearSelection()
+    checkedTasks.value = []
+    await loadTasks()
+    await loadSelectedTasks()
+    await loadSlots()
+    syncDetailTask()
+    allWeekReloadKey.value++
+    cb?.done?.(true)
+  } catch (e) {
+    ElMessage.error(e.message)
+    cb?.done?.(false)
+  }
 }
 
 /** 保存周课表：一次性提交删除 + 新增，成功后关闭表格。

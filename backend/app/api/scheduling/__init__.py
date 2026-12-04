@@ -15,6 +15,7 @@ from fastapi import APIRouter
 
 from . import (
     audits,
+    auto,
     exports,
     imports,
     queries,
@@ -28,7 +29,7 @@ from . import (
 router = APIRouter(prefix="/scheduling", tags=["排课管理"])
 for _sub in (timeslots.router, sheets.router, slots.router, imports.router,
              queries.router, week_groups.router, exports.router,
-             teacher_schedule.router, audits.router):
+             teacher_schedule.router, audits.router, auto.router):
     router.include_router(_sub)
 
 __all__ = ["router"]
