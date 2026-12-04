@@ -57,7 +57,10 @@ MODULE_SCHEMAS: dict[str, list[dict[str, Any]]] = {
         {"key": "class_form", "label": "授课形式", "field_type": "select", "in_list": True, "sort": 5,
          "options": CLASS_FORM_OPTIONS, "aliases": ["班型", "授课类型"],
          "help": "决定教学任务与排课归入哪个子菜单；留空时按学习方式自动判定"},
-        {"key": "student_count", "label": "班级人数", "field_type": "number", "in_list": True, "sort": 6,
+        {"key": "department_id", "label": "开课学院", "field_type": "ref", "ref": "department",
+         "in_list": True, "sort": 6,
+         "help": "班级归属的学院，学院教务员按此字段圈定数据范围"},
+        {"key": "student_count", "label": "班级人数", "field_type": "number", "in_list": True, "sort": 7,
          "aliases": ["人数", "学生人数", "班级学生人数"],
          "help": "在读学生数，非必填"},
     ],
@@ -137,6 +140,14 @@ MODULE_SCHEMAS: dict[str, list[dict[str, Any]]] = {
         {"key": "kind", "label": "类型", "field_type": "select", "options": HOLIDAY_TYPES,
          "required": True, "in_list": True, "sort": 3},
         {"key": "remark", "label": "备注", "sort": 90},
+    ],
+    # 开课学院 / 教学单位字典（班级、教学任务、学院教务员的学院归属）
+    "department": [
+        {"key": "code", "label": "单位编码", "required": True, "in_list": True, "sort": 0},
+        {"key": "name", "label": "单位名称", "required": True, "in_list": True, "sort": 1},
+        {"key": "type", "label": "类型", "in_list": True, "sort": 2,
+         "help": "学院 | 机关 | 研究院 | 其他"},
+        {"key": "remark", "label": "备注", "field_type": "textarea", "sort": 3},
     ],
     # 排课时间模板：定义某类班级可在什么时间段排课
     "schedule_time_profile": [

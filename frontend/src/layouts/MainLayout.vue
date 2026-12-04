@@ -226,11 +226,13 @@ const GROUP_ICON = {
   系统管理: 'SetUp'
 }
 
-// 角色可见性：hidden 不进菜单，admin 仅管理员，teacher=false 对教师隐藏
+// 角色可见性：hidden 不进菜单，admin 仅管理员，teacher=false 对教师隐藏。
+// deptOk 标记的业务页对学院教务员开放（系统维护 / 导入 / 用户管理页除外）。
 function canSee(m) {
   if (!m.meta || m.meta.hidden) return false
   if (m.meta.admin && !auth.isAdmin) return false
   if (m.meta.teacher === false && auth.isTeacher) return false
+  if (m.meta.teacher === false && auth.isDeptAdmin && m.meta.deptOk !== true) return false
   return true
 }
 
@@ -294,7 +296,7 @@ const openedGroups = computed(() =>
 /** 面包屑标题：详情页显示自己的名字，一级菜单显示模块名 */
 const currentTitle = computed(() => route.meta.title || '')
 const initial = computed(() => (auth.user?.full_name || auth.user?.username || 'U').slice(0, 1))
-const roleText = computed(() => ({ admin: '管理员', teacher: '教师', viewer: '只读' }[auth.user?.role] || '用户'))
+const roleText = computed(() => ({ admin: '管理员', dept_admin: '学院教务员', teacher: '教师', viewer: '只读' }[auth.user?.role] || '用户'))
 
 const pwdVisible = ref(false)
 const pwdLoading = ref(false)

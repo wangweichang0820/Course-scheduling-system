@@ -307,6 +307,14 @@ export const api = {
   // ---- 任课老师账号（用户即任课老师，原用户管理已并入任课老师页）----
   resetTeacherPassword: (id) => http.post(`/teachers/${id}/reset-password`),
 
+  // ---- 用户与角色管理（学院教务员等管理类账号，仅管理员可用）----
+  users: () => http.get('/users').then((r) => r.data),
+  userCreate: (data) => http.post('/users', data).then((r) => r.data),
+  userUpdate: (id, data) => http.put(`/users/${id}`, data).then((r) => r.data),
+  userResetPassword: (id, password = '') =>
+    http.post(`/users/${id}/reset-password`, { password }).then((r) => r.data),
+  userDelete: (id) => http.delete(`/users/${id}`).then((r) => r.data),
+
   // ---- 字典值：班级某字段的 distinct 选项（顶部筛选用）----
   classroomFieldValues: (field) =>
     http.get('/classrooms/field-values', { params: { field } }).then((r) => r.data)

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_admin, resolve_teacher
+from app.api.deps import get_current_user, require_admin, require_staff, resolve_teacher
 from app.api.scheduling.common import sheet_or_404
 from app.database import get_db
 from app.models import ClassRoom, ScheduleSheet, ScheduleSlot, TeachingTask, User
@@ -104,7 +104,7 @@ def _ensure_sheet(db: Session, sheet_id: int | None) -> None:
 def save_slots(
     payload: SlotBatchIn,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     """周课表一次性保存：按提交的清单删除 + 新增。
 
@@ -217,7 +217,7 @@ def timetables(
 def create_slot(
     payload: SlotIn,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     task = db.get(TeachingTask, payload.task_id)
     if task is None:
@@ -248,7 +248,7 @@ def update_slot(
     slot_id: int,
     payload: SlotIn,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     slot = db.get(ScheduleSlot, slot_id)
     if slot is None:
@@ -294,7 +294,7 @@ def update_slot(
 def delete_slot(
     slot_id: int,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     slot = db.get(ScheduleSlot, slot_id)
     if slot is None:
@@ -321,7 +321,7 @@ def clear_slots(
     class_id: int | None = None,
     sheet_id: int | None = None,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     """清空排课结果（默认保留已锁定的安排）。
 

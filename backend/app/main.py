@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, classroom_dict, entities, import_batches, messages, scheduling, teachers
+from app.api import auth, classroom_dict, entities, import_batches, messages, scheduling, teachers, users
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.models import *  # noqa: F401,F403  注册所有模型
@@ -74,6 +74,7 @@ api_router = APIRouter()
 for _router in (
     auth.router,
     classroom_dict.router,  # 字典接口放通用 CRUD 之前
+    users.router,  # 用户与角色管理
     teachers.router,  # 任课老师的账号开通/重置密码，要排在通用 CRUD 之前避免 /teachers/{id}/... 被 /{path} 吃掉
     import_batches.router,  # 同上：/import-batches 不能被通用 CRUD 的 /{path} 吃掉
     scheduling.router,

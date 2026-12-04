@@ -10,6 +10,7 @@ from app.models import (
     Campus,
     ClassRoom,
     Course,
+    Department,
     Holiday,
     ScheduleTimeProfile,
     Semester,
@@ -37,6 +38,13 @@ ENTITY_REGISTRY: dict[str, dict[str, Any]] = {
         "label": "学年学期",
         "search": ["code", "academic_year", "term_name"],
         "default_sort": ("code", "desc"),
+    },
+    "department": {
+        "model": Department,
+        "path": "departments",
+        "label": "学院单位",
+        "search": ["code", "name", "type"],
+        "default_sort": ("code", "asc"),
     },
     "classroom": {
         "model": ClassRoom,

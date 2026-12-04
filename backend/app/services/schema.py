@@ -128,6 +128,9 @@ PATCHES: list[tuple[str, str, str]] = [
      "ALTER TABLE classrooms ADD COLUMN time_profile_id INT NULL"),
     ("programs", "time_profile_id",
      "ALTER TABLE programs ADD COLUMN time_profile_id INT NULL"),
+    # ---- RBAC：学院教务员绑定的学院 ----
+    ("users", "department_id",
+     "ALTER TABLE users ADD COLUMN department_id INT NULL"),
 ]
 
 # 需要先删除的旧索引

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, require_admin
+from app.api.deps import get_db, require_staff
 from app.models import User
 from app.services.scheduling.auto_schedule import AutoOptions, run_auto_schedule
 
@@ -35,7 +35,7 @@ class AutoSchedulePreviewIn(BaseModel):
 def auto_schedule_preview(
     payload: AutoSchedulePreviewIn,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_staff),
 ):
     """生成自动排课建议（不落库）：建议清单 + 失败原因清单。"""
     try:

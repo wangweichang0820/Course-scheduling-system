@@ -35,6 +35,27 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+def require_staff(user: User = Depends(get_current_user)) -> User:
+    """教务人员：管理员或学院教务员（排课业务接口用）。
+
+    学院教务员的写操作要求已绑定学院；未绑定的回落只读语义。
+    """
+    if user.role == "admin":
+        return user
+    if user.role == "dept_admin" and user.department_id:
+        return user
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="需要教务管理权限")
+
+
+def staff_department_ids(user: User) -> list[int] | None:
+    """教务人员的数据范围：admin 不限（None），学院教务员返回本院 id 列表。"""
+    if user.role == "admin":
+        return None
+    if user.role == "dept_admin" and user.department_id:
+        return [user.department_id]
+    return []
+
+
 def resolve_teacher(db: Session, user: User | None) -> Teacher | None:
     """把登录账号映射到教师实体，失败返回 None。
 

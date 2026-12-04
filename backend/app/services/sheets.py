@@ -165,9 +165,13 @@ def serialize_sheet(
 def list_sheets(
     db: Session, class_id: int | None = None, class_form: str | None = None,
     semester: str | None = None,
+    department_ids: list[int] | None = None,
 ) -> list[dict[str, Any]]:
     """排课单列表；传入 class_form 时只返回该授课形式班级下的排课单（分子模块）；
     传入 semester 时只返回绑定该学期的排课单。
+
+    department_ids 传入时只返回这些学院班级的排课单（学院教务员数据范围）；
+    None 表示不限（admin）。空列表 = 无权限范围，返回空。
 
     排序：学期时间逆序（最新学期在前）→ 班级 id 升序 → 排课单 id 升序。
     排课数与班级信息按批查询（一次聚合 + 一次 IN），不再逐张查库。
@@ -175,6 +179,15 @@ def list_sheets(
     stmt = select(ScheduleSheet)
     if class_id:
         stmt = stmt.where(ScheduleSheet.class_id == class_id)
+    if department_ids is not None:
+        if not department_ids:
+            return []
+        dept_class_ids = db.execute(
+            select(ClassRoom.id).where(ClassRoom.department_id.in_(department_ids))
+        ).scalars().all()
+        if not dept_class_ids:
+            return []
+        stmt = stmt.where(ScheduleSheet.class_id.in_(dept_class_ids))
     if class_form:
         class_ids = db.execute(
             select(ClassRoom.id).where(ClassRoom.class_form == class_form)

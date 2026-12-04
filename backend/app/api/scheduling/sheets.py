@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_admin
+from app.api.deps import get_current_user, require_admin, staff_department_ids
 from app.api.scheduling.common import sheet_or_404
 from app.database import get_db
 from app.models import ScheduleSheetTask, TeachingTask, User
@@ -71,11 +71,15 @@ def sheets(
     class_form: str = "",
     semester: str = "",
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
-    """排课单列表（可按班级 / 授课形式 / 学期过滤），含班级名、授课形式、排课数、更新时间。"""
+    """排课单列表（可按班级 / 授课形式 / 学期过滤），含班级名、授课形式、排课数、更新时间。
+
+    学院教务员只能看到本院班级的排课单。
+    """
     return {"items": list_sheets(
-        db, class_id=class_id, class_form=class_form or None, semester=semester or None
+        db, class_id=class_id, class_form=class_form or None, semester=semester or None,
+        department_ids=staff_department_ids(user),
     )}
 
 

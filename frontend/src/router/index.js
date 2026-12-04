@@ -19,7 +19,8 @@ const routes = [
       { path: 'semesters', name: 'semesters', component: () => import('@/views/SemesterCalendarView.vue'), meta: { title: '学年学期与校历', icon: 'Calendar', step: 1 } },
       // 节假日校历已合并进「学年学期与校历」页面，旧地址重定向过去（meta 需存在，菜单与守卫会读取）
       { path: 'holidays', redirect: '/semesters', meta: { hidden: true } },
-      { path: 'classrooms', name: 'classrooms', component: () => import('@/views/ModuleView.vue'), meta: { title: '班级', icon: 'School', entity: 'classroom', step: 2, teacher: false, group: '基础信息' } },
+      // 班级：学院教务员可见（需按班级看本院排课），meta.deptOk 开放
+      { path: 'classrooms', name: 'classrooms', component: () => import('@/views/ModuleView.vue'), meta: { title: '班级', icon: 'School', entity: 'classroom', step: 2, teacher: false, deptOk: true, group: '基础信息' } },
       { path: 'teachers', name: 'teachers', component: () => import('@/views/TeacherView.vue'), meta: { title: '任课老师', icon: 'Avatar', entity: 'teacher', step: 3, teacher: false, group: '基础信息' } },
       { path: 'courses', name: 'courses', component: () => import('@/views/ModuleView.vue'), meta: { title: '课程', icon: 'Reading', entity: 'course', step: 4, teacher: false, group: '基础信息' } },
       { path: 'venues',
@@ -38,13 +39,13 @@ const routes = [
         // 否则三个授课形式子页与「导入与确认」都会被父组件层级吞掉。
         path: 'teaching-tasks',
         redirect: '/teaching-tasks/full-time',
-        meta: { title: '教学任务', icon: 'Collection', step: 6 },
+        meta: { title: '教学任务', icon: 'Collection', step: 6, deptOk: true },
         children: [
           { path: 'full-time', name: 'teaching-tasks-full', component: () => import('@/views/ModuleView.vue'), meta: { title: '全日制', entity: 'teaching_task', classForm: '全日制' } },
           { path: 'weekend', name: 'teaching-tasks-weekend', component: () => import('@/views/ModuleView.vue'), meta: { title: '非全日制周末班', entity: 'teaching_task', classForm: '非全日制周末班' } },
           { path: 'intensive', name: 'teaching-tasks-intensive', component: () => import('@/views/ModuleView.vue'), meta: { title: '非全日制集中班', entity: 'teaching_task', classForm: '非全日制集中班' } },
           // 导入与确认：Excel 先进中间表，管理员逐行核对后才写入正式教学任务（仅管理员）
-          { path: 'imports', name: 'teaching-tasks-imports', component: () => import('@/views/TaskImportReviewView.vue'), meta: { title: '导入与确认', admin: true, badge: 'imports' } }
+          { path: 'imports', name: 'teaching-tasks-imports', component: () => import('@/views/TaskImportReviewView.vue'), meta: { title: '导入与确认', admin: true, deptOk: false, badge: 'imports' } }
         ]
       },
       {
@@ -54,7 +55,7 @@ const routes = [
         // 否则子页面会被父组件的层级吞掉。
         path: 'schedule',
         redirect: '/schedule/full-time',
-        meta: { title: '排课与课表', icon: 'Clock', step: 7, teacher: false },
+        meta: { title: '排课与课表', icon: 'Clock', step: 7, teacher: false, deptOk: true },
         children: [
           { path: 'full-time', name: 'schedule-full', component: () => import('@/views/SheetListView.vue'), meta: { title: '全日制', classForm: '全日制' } },
           { path: 'weekend', name: 'schedule-weekend', component: () => import('@/views/SheetListView.vue'), meta: { title: '非全日制周末班', classForm: '非全日制周末班' } },
@@ -63,16 +64,17 @@ const routes = [
           // 教师课表：按老师看全学期课表 + 叠「本科课程」等周次标注 + 批量导出简表（zip）
           { path: 'teachers', name: 'schedule-teachers', component: () => import('@/views/TeacherTimetableView.vue'), meta: { title: '教师课表', teacher: false } },
           // 上课地点导入：排课记录的地点字段批量回写，走中间表核对（与教学任务导入分菜单管理）
-          { path: 'location-imports', name: 'schedule-location-imports', component: () => import('@/views/TaskImportReviewView.vue'), meta: { title: '上课地点导入', admin: true, teacher: false, badge: 'location-imports', entity: 'location_import' } }
+          { path: 'location-imports', name: 'schedule-location-imports', component: () => import('@/views/TaskImportReviewView.vue'), meta: { title: '上课地点导入', admin: true, teacher: false, deptOk: false, badge: 'location-imports', entity: 'location_import' } }
         ]
       },
-      // 用户管理已删除：用户即任课老师，账号开通 / 重置密码在「任课老师」页行内操作
+      // 用户与角色管理：管理类账号（管理员/学院教务员/只读）的创建、编辑、重置密码
+      { path: 'users', name: 'users', component: () => import('@/views/UserView.vue'), meta: { title: '用户与角色', icon: 'UserFilled', admin: true, teacher: false, group: '基础信息' } },
       // 课表留言板：教师提排课要求/意见，管理员查看全部并回复（教师只见本人相关）
       { path: 'board', name: 'board', component: () => import('@/views/MessageBoardView.vue'), meta: { title: '留言板', icon: 'ChatDotSquare', step: 9 } },
       // 以下为排课详情页，不进菜单，教师同样不可访问
       { path: 'schedule/sheets', redirect: '/schedule', meta: { hidden: true } },
-      { path: 'schedule/class/:classId', name: 'schedule-class', component: () => import('@/views/SheetListView.vue'), meta: { title: '班级排课', hidden: true, teacher: false } },
-      { path: 'schedule/sheet/:sheetId', name: 'schedule-sheet', component: () => import('@/views/ScheduleView.vue'), meta: { title: '排课编辑', hidden: true, teacher: false } }
+      { path: 'schedule/class/:classId', name: 'schedule-class', component: () => import('@/views/SheetListView.vue'), meta: { title: '班级排课', hidden: true, teacher: false, deptOk: true } },
+      { path: 'schedule/sheet/:sheetId', name: 'schedule-sheet', component: () => import('@/views/ScheduleView.vue'), meta: { title: '排课编辑', hidden: true, teacher: false, deptOk: true } }
     ]
   }
 ]
@@ -92,6 +94,10 @@ router.beforeEach((to) => {
   if (to.path === '/' && store.isLogin) return { path: '/schedule/mine' }
   // 教师角色只看本人的教学任务与我的课表，其余模块不可访问（防止手动输入地址）
   if (store.isTeacher && (to.meta.admin || to.meta.teacher === false)) return { path: '/schedule/mine' }
+  // 学院教务员：业务页（meta.deptOk）与公共页可访问；系统维护 / 导入 / 用户管理不可访问
+  if (store.isDeptAdmin && (to.meta.admin || to.meta.teacher === false) && to.meta.deptOk !== true) {
+    return { path: '/schedule/mine' }
+  }
   return true
 })
 

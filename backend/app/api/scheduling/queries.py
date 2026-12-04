@@ -9,9 +9,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_admin
+from app.api.deps import get_current_user, require_admin, staff_department_ids
 from app.database import get_db
-from app.models import Semester, TeachingTask, User
+from app.models import ClassRoom, ScheduleSheet, ScheduleSheetTask, Semester, TeachingTask, User
 from app.models.holiday import month_calendar, semester_calendar
 from app.services.record_serialize import preload_for_list, serialize
 from app.services.scheduling import (
@@ -38,16 +38,36 @@ def tasks(
     keyword: str = "",
     class_id: int | None = None,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
     """排课用的教学任务列表（带排课进度）。
 
     班级排课页传入 class_id 时，进度只统计该班级的安排（同一门课排给多个班级时，
     每个班级各自有独立的「已排次数」）。
+    学院教务员只能看到本院排课单挂载的教学任务（任务本身不带班级，
+    通过「排课单 → 班级 → 学院」间接归属）。
     """
     stmt = select(TeachingTask)
     if semester:
         stmt = stmt.where(TeachingTask.semester == semester)
+    dept_ids = staff_department_ids(user)
+    dept_task_ids: set[int] | None = None
+    if dept_ids is not None:
+        if not dept_ids:
+            return {"items": [], "total": 0, "semester_fallback": False}
+        dept_class_ids = db.execute(
+            select(ClassRoom.id).where(ClassRoom.department_id.in_(dept_ids))
+        ).scalars().all()
+        if not dept_class_ids:
+            return {"items": [], "total": 0, "semester_fallback": False}
+        dept_task_ids = set(db.execute(
+            select(ScheduleSheetTask.task_id)
+            .join(ScheduleSheet, ScheduleSheetTask.sheet_id == ScheduleSheet.id)
+            .where(ScheduleSheet.class_id.in_(dept_class_ids))
+        ).scalars().all())
+        if not dept_task_ids:
+            return {"items": [], "total": 0, "semester_fallback": False}
+        stmt = stmt.where(TeachingTask.id.in_(dept_task_ids))
     rows = list(db.execute(stmt).scalars().all())
     rows = filter_tasks_by_class_form(db, rows, class_id)
     # 兜底：按学期过滤后无结果、但指定了班级（多见于排课单绑定的学期与教学任务
@@ -57,6 +77,8 @@ def tasks(
     if not rows and semester and class_id:
         semester_fallback = True
         fallback = list(db.execute(select(TeachingTask)).scalars().all())
+        if dept_task_ids is not None:
+            fallback = [r for r in fallback if r.id in dept_task_ids]
         rows = filter_tasks_by_class_form(db, fallback, class_id)
     preload = preload_for_list("teaching_task", db, rows)
     items = [serialize("teaching_task", t, db, preload) for t in rows]
