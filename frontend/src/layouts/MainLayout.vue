@@ -72,6 +72,27 @@
             <el-breadcrumb-item>{{ currentTitle }}</el-breadcrumb-item>
           </el-breadcrumb>
           <span v-else class="header-title">{{ currentTitle }}</span>
+          <!-- 顶部筛选：仅管理员可见；班型→学院→专业 三级级联 -->
+          <div v-if="!isMobile && auth.isAdmin" class="header-filters">
+            <el-select v-model="filters.class_form" placeholder="全部班型" clearable size="small"
+              style="width: 140px" @change="onFormChange">
+              <el-option label="全部班型" value="" />
+              <el-option label="全日制" value="全日制" />
+              <el-option label="非全日制周末班" value="非全日制周末班" />
+              <el-option label="非全日制集中班" value="非全日制集中班" />
+            </el-select>
+            <el-select v-model="filters.department" placeholder="全部学院" clearable size="small"
+              style="width: 140px" :disabled="!deptOptions.length && !filters.class_form" @change="onDeptChange">
+              <el-option label="全部学院" value="" />
+              <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
+            </el-select>
+            <el-select v-model="filters.major" placeholder="全部专业" clearable size="small"
+              style="width: 140px" :disabled="!majorOptions.length && !filters.department">
+              <el-option label="全部专业" value="" />
+              <el-option v-for="m in majorOptions" :key="m" :label="m" :value="m" />
+            </el-select>
+            <el-icon v-if="filters.isActive" class="filter-clear" title="清除筛选" @click="filters.clear"><CircleClose /></el-icon>
+          </div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px">
           <el-tag v-if="!isMobile" size="small" type="info">{{ roleText }}</el-tag>
@@ -124,14 +145,46 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { CircleClose } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useFiltersStore } from '@/stores/filters'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { api } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const filters = useFiltersStore()
 const collapsed = ref(false)
+
+// ---- 顶部筛选字典选项（带条件缓存刷新）----
+const deptOptions = ref([])
+const majorOptions = ref([])
+async function loadDict(field, target) {
+  if (!auth.isAdmin) return
+  const values = await filters.getDict(field)
+  target.value = values
+}
+async function loadAllDicts() {
+  if (!auth.isAdmin) return
+  await Promise.all([
+    loadDict('department', deptOptions),
+    loadDict('major', majorOptions),
+  ])
+}
+function onFormChange() {
+  filters.setClassForm(filters.class_form)
+  // 班型变了 → 学院/专业字典可能也变，重新拉
+  filters.invalidateDict()
+  loadAllDicts()
+}
+function onDeptChange() {
+  filters.setDepartment(filters.department)
+  // 学院变了 → 专业字典可能也变
+  filters.invalidateDict()
+  loadDict('major', majorOptions)
+}
+onMounted(() => { loadAllDicts() })
 
 // ---- 移动端导航：≤768px 时侧边栏变抽屉，头部只留标题与账号 ----
 const isMobile = useIsMobile()
@@ -371,5 +424,24 @@ onMounted(() => {
 .aside-mobile :deep(.el-sub-menu__title) {
   height: 46px;
   line-height: 46px;
+}
+
+/* 顶部筛选下拉组 */
+.header-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--border, #e4e7ed);
+}
+.header-filters .filter-clear {
+  cursor: pointer;
+  color: #909399;
+  font-size: 16px;
+  transition: color .15s;
+}
+.header-filters .filter-clear:hover {
+  color: #f56c6c;
 }
 </style>

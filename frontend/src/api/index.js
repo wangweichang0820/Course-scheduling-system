@@ -303,7 +303,11 @@ export const api = {
     }),
 
   // ---- 任课老师账号（用户即任课老师，原用户管理已并入任课老师页）----
-  resetTeacherPassword: (id) => http.post(`/teachers/${id}/reset-password`)
+  resetTeacherPassword: (id) => http.post(`/teachers/${id}/reset-password`),
+
+  // ---- 字典值：班级某字段的 distinct 选项（顶部筛选用）----
+  classroomFieldValues: (field) =>
+    http.get('/classrooms/field-values', { params: { field } }).then((r) => r.data)
 }
 
 export default http
