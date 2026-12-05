@@ -9,7 +9,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import distinct, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -130,6 +130,27 @@ def _ensure_section_unique(db: Session, entity: str, obj: Any) -> None:
                 status_code=400,
                 detail=f"该学期下同一课程已存在课序号「{section}」的教学任务，请更换课序号",
             )
+
+@router.get("/{path}/field-values")
+def field_values(
+    path: str,
+    field: str = Query(..., description="要取字典的字段名"),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> list[str]:
+    """返回某模块某字段的 distinct 值（排除空串和 None），供下拉选项动态加载。"""
+    entity = _entity_or_404(path)
+    model = get_model(entity)
+    from sqlalchemy import inspect as sa_inspect
+    mapper = sa_inspect(model)
+    if field not in mapper.columns:
+        return []
+    col = getattr(model, field)
+    rows = db.execute(
+        select(distinct(col)).where(col.isnot(None)).where(col != "")
+    ).scalars().all()
+    return sorted([str(v) for v in rows if v is not None and str(v).strip()], key=str)
+
 
 @router.get("/schemas/{entity}")
 def entity_schema(

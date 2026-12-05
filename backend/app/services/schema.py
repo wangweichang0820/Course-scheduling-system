@@ -131,6 +131,18 @@ PATCHES: list[tuple[str, str, str]] = [
     # ---- RBAC：学院教务员绑定的学院 ----
     ("users", "department_id",
      "ALTER TABLE users ADD COLUMN department_id INT NULL"),
+    # ---- 教师联系信息：邮箱 / 办公室地点 ----
+    ("teachers", "email",
+     "ALTER TABLE teachers ADD COLUMN email VARCHAR(128) NOT NULL DEFAULT ''"),
+    ("teachers", "office",
+     "ALTER TABLE teachers ADD COLUMN office VARCHAR(64) NOT NULL DEFAULT ''"),
+    # ---- 教室三级化补充：教室类型 / 容量 ----
+    ("venues", "room_type",
+     "ALTER TABLE venues ADD COLUMN room_type VARCHAR(32) NOT NULL DEFAULT '普通教室'"),
+    ("venues", "capacity",
+     "ALTER TABLE venues ADD COLUMN capacity INT NOT NULL DEFAULT 60"),
+    ("venues", "is_available",
+     "ALTER TABLE venues ADD COLUMN is_available INT NOT NULL DEFAULT 1"),
 ]
 
 # 需要先删除的旧索引
@@ -488,6 +500,33 @@ def apply_patches() -> None:
                 "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
                 "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
                 "extra JSON NULL"
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            ))
+        # ---- 学生档案（新建表） ----
+        if not _table_exists(conn, "students"):
+            conn.execute(text(
+                "CREATE TABLE students ("
+                "id INT PRIMARY KEY AUTO_INCREMENT, "
+                "student_no VARCHAR(32) NOT NULL, "
+                "name VARCHAR(32) NOT NULL, "
+                "department VARCHAR(64) NOT NULL DEFAULT '', "
+                "major VARCHAR(64) NOT NULL DEFAULT '', "
+                "study_mode VARCHAR(16) NOT NULL DEFAULT '', "
+                "admission_type VARCHAR(32) NOT NULL DEFAULT '', "
+                "is_foreign INT NOT NULL DEFAULT 0, "
+                "enroll_date VARCHAR(16) NOT NULL DEFAULT '', "
+                "mentor_name VARCHAR(32) NOT NULL DEFAULT '', "
+                "mentor_id INT NULL, "
+                "remark TEXT NULL, "
+                "extra JSON NULL, "
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP, "
+                "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
+                "UNIQUE KEY uq_student_no (student_no), "
+                "KEY idx_student_no (student_no), "
+                "KEY idx_student_name (name), "
+                "KEY idx_student_major (major), "
+                "KEY idx_student_mentor (mentor_id), "
+                "CONSTRAINT fk_student_mentor FOREIGN KEY (mentor_id) REFERENCES teachers(id) ON DELETE SET NULL"
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
             ))
         for table, column, ddl in PATCHES:

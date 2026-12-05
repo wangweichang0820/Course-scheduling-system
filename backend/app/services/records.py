@@ -14,6 +14,7 @@ from app.models import (
     Holiday,
     ScheduleTimeProfile,
     Semester,
+    Student,
     Teacher,
     TeachingTask,
     TeachingTaskClass,
@@ -111,6 +112,13 @@ ENTITY_REGISTRY: dict[str, dict[str, Any]] = {
         "label": "时间模板",
         "search": ["name", "description"],
         "default_sort": ("sort_order", "id"),
+    },
+    "student": {
+        "model": Student,
+        "path": "students",
+        "label": "学生信息",
+        "search": ["student_no", "name", "major", "department"],
+        "default_sort": ("student_no", "asc"),
     },
 }
 PATH_TO_ENTITY = {v["path"]: k for k, v in ENTITY_REGISTRY.items()}

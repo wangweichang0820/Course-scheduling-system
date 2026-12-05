@@ -165,7 +165,7 @@ defineExpose({ gotoCurrentMonth })
 
 /* 星期表头 + 日期网格：首列是周次 */
 .week-head, .day-grid {
-  display: grid; grid-template-columns: 30px repeat(7, 1fr); gap: 3px;
+  display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px;
 }
 .week-head { margin-bottom: 4px; }
 .week-head span:not(.week-col) { text-align: center; font-size: 11px; color: var(--text-soft); }
@@ -174,6 +174,7 @@ defineExpose({ gotoCurrentMonth })
 .week-col {
   display: flex; align-items: center; justify-content: center;
   font-size: 10.5px; color: #c3cbd6; line-height: 1.2;
+  white-space: nowrap;
 }
 .week-col.filled { color: var(--brand-light); font-weight: 600; background: var(--brand-softer); border-radius: 6px; }
 
@@ -210,7 +211,7 @@ defineExpose({ gotoCurrentMonth })
   .month-grid { gap: 10px; }
   .legend { justify-content: flex-start; flex-wrap: wrap; gap: 8px 12px; padding: 2px 2px 6px; }
   .month-card { flex: 1 1 100%; max-width: 360px; padding: 10px 10px 12px; }
-  .week-head, .day-grid { grid-template-columns: 26px repeat(7, 1fr); gap: 2px; }
+  .week-head, .day-grid { grid-template-columns: 30px repeat(7, 1fr); gap: 2px; }
   .day-cell { min-height: 34px; }
   .week-col { font-size: 9.5px; }
 }

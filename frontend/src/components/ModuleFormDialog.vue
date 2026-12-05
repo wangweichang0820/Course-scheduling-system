@@ -2,9 +2,9 @@
   <el-dialog v-model="visible" :title="dialogTitle" width="720px" top="5vh" destroy-on-close>
     <el-form :model="formData" label-width="110px" class="compact-form">
       <el-form-item v-for="f in visibleFields" :key="f.key" :label="f.label" :required="f.required">
-        <el-select v-if="f.field_type === 'select'" v-model="formData[f.key]" clearable filterable
+        <el-select v-if="f.field_type === 'select'" v-model="formData[f.key]" clearable filterable allow-create
           :placeholder="f.placeholder || `请选择${f.label}`" style="width: 100%">
-          <el-option v-for="o in f.options" :key="o" :label="o" :value="o" />
+          <el-option v-for="o in selectOptions(f)" :key="o" :label="o" :value="o" />
         </el-select>
         <el-select v-else-if="f.field_type === 'semester'" v-model="formData[f.key]" clearable filterable
           :placeholder="f.placeholder || `请选择${f.label}`" style="width: 100%">
@@ -86,6 +86,8 @@ const defaultValues = {
 
 const formData = ref({})
 const refOptions = reactive({})
+/** 动态 select 选项（field_values 加载），按 field.key 存储 */
+const dynamicOptions = reactive({})
 /** 班级选项附带的原始数据（id -> {name, student_count}），跨多次搜索保留 */
 const classMeta = reactive({})
 const semesterOptions = ref([])
@@ -107,6 +109,7 @@ watch(() => props.modelValue, (v) => {
 
 async function initForm() {
   for (const k of Object.keys(refOptions)) delete refOptions[k]
+  for (const k of Object.keys(dynamicOptions)) delete dynamicOptions[k]
   if (props.editing) {
     formData.value = { ...(props.row || {}) }
     loadSemesters()
@@ -114,13 +117,28 @@ async function initForm() {
       await loadRef(f, '')
       ensureCurrentOption(f)
     }
-    return
+  } else {
+    formData.value = { ...(defaultValues[props.entity] || {}), ...props.presets }
+    if (lockedField.value) formData.value.class_form = props.lockedFilter
+    applyClassFormDefaults()
+    if (visibleFields.value.some((f) => f.field_type === 'semester')) await applyDefaultSemester()
+    else loadSemesters()
   }
-  formData.value = { ...(defaultValues[props.entity] || {}), ...props.presets }
-  if (lockedField.value) formData.value.class_form = props.lockedFilter
-  applyClassFormDefaults()
-  if (visibleFields.value.some((f) => f.field_type === 'semester')) await applyDefaultSemester()
-  else loadSemesters()
+  // 表单数据就位后再加载动态 select 选项：编辑时当前值若不在 distinct 里会自动补一条
+  const dynFields = props.fields.filter((f) => f.field_type === 'select' && f.dynamic_options)
+  await Promise.all(
+    dynFields.map(async (f) => {
+      const ref = f.dynamic_ref || props.path
+      try {
+        const vals = await api.fieldValues(ref, f.key)
+        const cur = formData.value[f.key]
+        if (cur && !vals.includes(cur)) vals.push(cur)
+        dynamicOptions[f.key] = vals
+      } catch {
+        dynamicOptions[f.key] = []
+      }
+    })
+  )
 }
 
 /** 新增时按授课形式带出字段默认值（如教学任务的选课限制），保存前仍可修改 */
@@ -134,6 +152,15 @@ function applyClassFormDefaults() {
 
 function isRefField(f) {
   return f.field_type === 'ref' || f.field_type === 'ref_multi'
+}
+
+/** select 字段的选项：动态字段用后端 distinct（含当前值兜底），静态字段用 schema 硬编码 */
+function selectOptions(f) {
+  if (f.dynamic_options) {
+    const opts = dynamicOptions[f.key] || []
+    return opts
+  }
+  return f.options || []
 }
 
 /**

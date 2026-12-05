@@ -45,6 +45,7 @@ export const ENTITY_PATH = {
   venue: 'venues',
   teaching_task: 'teaching-tasks',
   holiday: 'holidays',
+  student: 'students',
   schedule_time_profile: 'schedule-time-profiles'
 }
 
@@ -58,6 +59,7 @@ export const ENTITY_LABEL = {
   venue: '教室',
   teaching_task: '教学任务',
   holiday: '节假日',
+  student: '学生信息',
   schedule_time_profile: '时间模板'
 }
 
@@ -308,16 +310,20 @@ export const api = {
   resetTeacherPassword: (id) => http.post(`/teachers/${id}/reset-password`),
 
   // ---- 用户与角色管理（学院教务员等管理类账号，仅管理员可用）----
-  users: () => http.get('/users').then((r) => r.data),
-  userCreate: (data) => http.post('/users', data).then((r) => r.data),
-  userUpdate: (id, data) => http.put(`/users/${id}`, data).then((r) => r.data),
+  // axios 拦截器已做 res.data 解包，这里不再重复 .then(r => r.data)
+  users: () => http.get('/users'),
+  userCreate: (data) => http.post('/users', data),
+  userUpdate: (id, data) => http.put(`/users/${id}`, data),
   userResetPassword: (id, password = '') =>
-    http.post(`/users/${id}/reset-password`, { password }).then((r) => r.data),
-  userDelete: (id) => http.delete(`/users/${id}`).then((r) => r.data),
+    http.post(`/users/${id}/reset-password`, { password }),
+  userDelete: (id) => http.delete(`/users/${id}`),
 
   // ---- 字典值：班级某字段的 distinct 选项（顶部筛选用）----
   classroomFieldValues: (field) =>
-    http.get('/classrooms/field-values', { params: { field } }).then((r) => r.data)
+    http.get('/classrooms/field-values', { params: { field } }),
+  /** 通用字段 distinct 选项（如 venues 的 room_type 动态下拉） */
+  fieldValues: (path, field) =>
+    http.get(`/${path}/field-values`, { params: { field } }),
 }
 
 export default http

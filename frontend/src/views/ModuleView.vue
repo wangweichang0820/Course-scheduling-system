@@ -39,7 +39,7 @@
 
       <el-table v-loading="loading" :data="rows" border stripe
         :height="isMobile ? 'calc(100vh - 320px)' : 'calc(100vh - 240px)'"
-        :class="{ 'tt-table': isTeachingTask }"
+        :class="{ 'tt-table': isTeachingTask, 'wrap-table': entity === 'student' }"
         @selection-change="(v) => (selection = v)">
         <el-table-column v-if="isAdmin" type="selection" width="46" />
         <el-table-column v-for="c in columns" :key="c.prop" :label="c.label" :min-width="c.minWidth"
@@ -170,8 +170,10 @@ const columns = computed(() =>
   fields.value.filter((f) => f.in_list && !(isTeachingTask.value && f.key === 'teacher2_id')).map((f) => {
     let prop = f.key
     let fmt = null
-    let wrap = false
-    let minWidth = f.field_type === 'textarea' ? 200 : f.field_type === 'week_picker' ? 180 : 120
+    // 学生信息页所有列都允许换行、不隐藏内容
+    const alwaysWrap = entity.value === 'student'
+    let wrap = alwaysWrap
+    let minWidth = f.min_width ?? (f.field_type === 'textarea' ? 200 : f.field_type === 'week_picker' ? 180 : 120)
     if (f.field_type === 'index') {
       // 序号：跨分页连续编号，仅展示，不参与提交
       prop = '_index'
@@ -577,6 +579,16 @@ async function fallbackWhenNewSemesterIsEmpty() {
 .tt-num {
   font-family: var(--font-mono);
   color: var(--text);
+}
+
+/* 学生信息列表：所有列内容完整换行显示，不做 tooltip 隐藏 */
+.wrap-table :deep(.cell-wrap .cell) {
+  line-height: 1.55;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  display: block;
+  padding: 6px 8px;
 }
 
 /* 表内滚动条走品牌色，与侧边栏一致 */

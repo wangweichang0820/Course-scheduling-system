@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.time_profile import ScheduleTimeProfile
@@ -137,3 +137,59 @@ class ClassRoom(Base, ExtraFieldsMixin):
     department_ref: Mapped["Department | None"] = relationship()
     program: Mapped["Program | None"] = relationship()
     time_profile: Mapped["ScheduleTimeProfile | None"] = relationship()
+
+
+class Student(Base, ExtraFieldsMixin):
+    """学生档案：基本信息 + 导师关联。
+
+    学生表曾被排课系统自动创建（带 gender/id_card 等学籍字段），
+    本次扩展补齐 Excel 导入所需的「方案学院 / 专业 / 录取类别 / 留学生 / 导师姓名」。
+    schema.py 里 student 的字段定义决定哪些进列表 / 表单 / API 返回。
+    """
+
+    __tablename__ = "students"
+    __table_args__ = (UniqueConstraint("student_no", name="uq_student_no"),)
+
+    # ---- 学籍基本信息 ----
+    student_no: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    gender: Mapped[str] = mapped_column(String(8), default="", server_default="")
+    birth_date: Mapped[str | None] = mapped_column(nullable=True)
+    id_card: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    phone: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    email: Mapped[str] = mapped_column(String(128), default="", server_default="")
+    ethnicity: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    political_status: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    hometown: Mapped[str] = mapped_column(String(128), default="", server_default="")
+    address: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    dorm: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    status: Mapped[str] = mapped_column(String(16), default="在学", server_default="在学")
+
+    # ---- Excel 导入扩展字段（补齐） ----
+    department: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    major: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    study_mode: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    admission_type: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    is_foreign: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    enroll_date: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    mentor_name: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    mentor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("teachers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    # ---- 班级 / 培养项目 ----
+    class_id: Mapped[int | None] = mapped_column(
+        ForeignKey("classrooms.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    program_id: Mapped[int | None] = mapped_column(
+        ForeignKey("programs.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    edu_level: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    grade: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    class_form: Mapped[str] = mapped_column(String(16), default="", server_default="")
+
+    remark: Mapped[str] = mapped_column(Text, default="")
+
+    mentor: Mapped["Teacher | None"] = relationship()
+    classroom: Mapped["ClassRoom | None"] = relationship()
+    program: Mapped["Program | None"] = relationship()

@@ -21,7 +21,8 @@ const routes = [
       { path: 'holidays', redirect: '/semesters', meta: { hidden: true } },
       // 班级：学院教务员可见（需按班级看本院排课），meta.deptOk 开放
       { path: 'classrooms', name: 'classrooms', component: () => import('@/views/ModuleView.vue'), meta: { title: '班级', icon: 'School', entity: 'classroom', step: 2, teacher: false, deptOk: true, group: '基础信息' } },
-      { path: 'teachers', name: 'teachers', component: () => import('@/views/TeacherView.vue'), meta: { title: '任课老师', icon: 'Avatar', entity: 'teacher', step: 3, teacher: false, group: '基础信息' } },
+      { path: 'teachers', name: 'teachers', component: () => import('@/views/TeacherView.vue'), meta: { title: '老师信息', icon: 'Avatar', entity: 'teacher', step: 3, teacher: false } },
+      { path: 'students', name: 'students', component: () => import('@/views/ModuleView.vue'), meta: { title: '学生信息', icon: 'User', entity: 'student', step: 3.5, teacher: false } },
       { path: 'courses', name: 'courses', component: () => import('@/views/ModuleView.vue'), meta: { title: '课程', icon: 'Reading', entity: 'course', step: 4, teacher: false, group: '基础信息' } },
       { path: 'venues',
         name: 'venues',
@@ -68,7 +69,10 @@ const routes = [
         ]
       },
       // 用户与角色管理：管理类账号（管理员/学院教务员/只读）的创建、编辑、重置密码
-      { path: 'users', name: 'users', component: () => import('@/views/UserView.vue'), meta: { title: '用户与角色', icon: 'UserFilled', admin: true, teacher: false, group: '基础信息' } },
+      { path: 'users', name: 'users', component: () => import('@/views/UserView.vue'), meta: { title: '用户与角色', icon: 'UserFilled', admin: true, teacher: false } },
+      // 工作量统计：按教师聚合授课学时、核算学时、指导学生
+      { path: 'workload/summary', name: 'workload-summary', component: () => import('@/views/WorkloadSummary.vue'), meta: { title: '工作量汇总', icon: 'Histogram', teacher: false, deptOk: true, step: 8 } },
+      { path: 'workload/teacher/:id', name: 'workload-teacher', component: () => import('@/views/WorkloadTeacherDetail.vue'), meta: { title: '教师工作量详情', hidden: true, teacher: false, deptOk: true } },
       // 课表留言板：教师提排课要求/意见，管理员查看全部并回复（教师只见本人相关）
       { path: 'board', name: 'board', component: () => import('@/views/MessageBoardView.vue'), meta: { title: '留言板', icon: 'ChatDotSquare', step: 9 } },
       // 以下为排课详情页，不进菜单，教师同样不可访问

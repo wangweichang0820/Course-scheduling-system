@@ -1,10 +1,6 @@
 <template>
   <div>
     <div class="panel" style="padding-top: 12px">
-      <div class="toolbar" style="margin-bottom: 10px">
-        <span class="panel-title">{{ classForm ? `排课单（${classForm}）` : '排课单' }}</span>
-      </div>
-      <!-- 工具条只放控件与按钮；说明文本另起一行，避免长文本把按钮挤到下一行 -->
       <div class="toolbar" style="margin-bottom: 6px">
         <el-select v-if="!fixedClassId" v-model="filterClassId" placeholder="全部班级" clearable filterable
           style="width: 260px" @change="load">
@@ -13,13 +9,9 @@
         <el-button :icon="'RefreshLeft'" @click="resetFilters">重置</el-button>
         <div class="grow" />
         <el-button v-if="classForm" :icon="'Download'" :disabled="!rows.length" @click="openExport(null)">导出排课</el-button>
-        <el-button v-if="isAdmin" :icon="'CopyDocument'" :disabled="!rows.length" @click="openCopy(null)">复制排课</el-button>
         <el-button v-if="isAdmin" type="primary" :icon="'Plus'" @click="openCreate">新增排课</el-button>
         <el-button v-if="isAdmin" type="danger" plain :icon="'Delete'" :disabled="!selection.length"
           @click="bulkDelete">删除排课</el-button>
-      </div>
-      <div class="text-soft sheet-hint">
-        点排课名称或「排课」可在新标签页打开，可同时打开多张；「编辑」改排课单信息，「复制」选学期并保留同学期排课记录，「清空」删除该单全部排课。
       </div>
 
       <el-table v-loading="loading" :data="rows" border stripe
@@ -27,7 +19,7 @@
         <el-table-column type="selection" width="46" />
         <el-table-column label="排课名称" min-width="200">
           <template #default="{ row }">
-            <el-link type="primary" :href="sheetHref(row)" target="_blank" title="在新标签页打开">{{ row.name }}</el-link>
+            <el-link type="primary" @click="goSchedule(row)">{{ row.name }}</el-link>
           </template>
         </el-table-column>
         <el-table-column label="班级" min-width="240" show-overflow-tooltip>
@@ -48,15 +40,10 @@
         <el-table-column prop="updated_at" label="更新日期" width="170">
           <template #default="{ row }">{{ row.updated_at || '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="primary" tag="a" :href="sheetHref(row)" target="_blank"
-              title="在新标签页打开">排课</el-button>
-            <el-button link type="primary" @click="openExport(row)">导出</el-button>
             <el-button v-if="isAdmin" link type="primary" @click="openCopy(row)">复制</el-button>
-            <el-button v-if="isAdmin" link type="danger"
-              :disabled="!row.slot_count" @click="clearSheetSlots(row)">清空排课</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -72,7 +59,8 @@
       :default-semester="defaultSemester"
       :fixed-class-id="fixedClassId"
       @saved="onSheetSaved"
-      @created="onCreated" />
+      @created="onCreated"
+      @cleared="load" />
 
     <SheetCopyDialog
       v-model="copyVisible"
@@ -237,29 +225,6 @@ async function onCopied() {
   await load()
 }
 
-/** 清空该排课单下的排课记录（已选教学任务与周次设置保留；已锁定记录一并删除） */
-async function clearSheetSlots(row) {
-  const n = row.slot_count || 0
-  try {
-    await ElMessageBox.confirm(
-      `确定清空「${row.name}」的排课记录吗？\n共 ${n} 条（含已锁定的记录），清空后不可恢复。\n已选教学任务与周次设置会保留。`,
-      '清空排课记录',
-      { type: 'warning', confirmButtonText: '确认清空', cancelButtonText: '取消' }
-    )
-  } catch {
-    return
-  }
-  try {
-    // 只按 sheet_id 清：排课记录自身的学期字段可能为空，带上学期会漏删
-    const res = await api.schedClearSlots('', null, row.id, false)
-    ElMessage.success(`已清空「${row.name}」的 ${res.deleted || 0} 条排课记录`)
-    notifySheetsChanged([row.id])
-    await load()
-  } catch (e) {
-    ElMessage.error(e.message)
-  }
-}
-
 async function bulkDelete() {
   if (!selection.value.length) return
   const names = selection.value.map((s) => s.name).join('、')
@@ -275,8 +240,8 @@ async function bulkDelete() {
   await load()
 }
 
-function sheetHref(row) {
-  return router.resolve(`/schedule/sheet/${row.id}`).href
+function goSchedule(row) {
+  router.push(`/schedule/sheet/${row.id}`)
 }
 
 /** 新建后直接在当前标签页进入排课（异步回调里 window.open 会被浏览器拦截） */

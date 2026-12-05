@@ -8,6 +8,7 @@ from app.models.org import (
     ClassRoom,
     Department,
     Program,
+    Student,
     Teacher,
 )
 from app.models.schedule import (
@@ -55,6 +56,7 @@ __all__ = [
     "User",
     "ScheduleTimeProfile",
     "Teacher",
+    "Student",
     "ClassRoom",
     "Course",
     "Department",

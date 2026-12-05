@@ -34,6 +34,9 @@
       </el-form-item>
     </el-form>
     <template #footer>
+      <div v-if="editing" style="float: left">
+        <el-button link type="danger" :disabled="!row?.slot_count" @click="clearSlots">清空排课</el-button>
+      </div>
       <el-button @click="visible = false">取消</el-button>
       <el-button type="primary" :loading="saving" @click="submit">
         {{ editing ? '保存' : '创建并进入排课' }}
@@ -44,11 +47,12 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/api'
 import WeekPicker from '@/components/WeekPicker.vue'
 import { patternToWeeks } from '@/utils/weeks'
 import { sheetNameBase, uniqueSheetName } from '@/utils/sheetName'
+import { notifySheetsChanged } from '@/utils/sheetSync'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -62,7 +66,7 @@ const props = defineProps({
   defaultSemester: { type: String, default: '' },
   fixedClassId: { type: Number, default: null }
 })
-const emit = defineEmits(['update:modelValue', 'saved', 'created'])
+const emit = defineEmits(['update:modelValue', 'saved', 'created', 'cleared'])
 
 const CONCENTRATED_FORM = '非全日制集中班'
 
@@ -199,6 +203,28 @@ async function submit() {
     ElMessage.error(e.message)
   } finally {
     saving.value = false
+  }
+}
+
+/** 编辑模式下清空该排课单的排课记录（已选教学任务与周次设置保留） */
+async function clearSlots() {
+  const n = props.row?.slot_count || 0
+  try {
+    await ElMessageBox.confirm(
+      `确定清空「${props.row?.name || ''}」的排课记录吗？\n共 ${n} 条（含已锁定的记录），清空后不可恢复。\n已选教学任务与周次设置会保留。`,
+      '清空排课记录',
+      { type: 'warning', confirmButtonText: '确认清空', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  try {
+    const res = await api.schedClearSlots('', null, editingId.value, false)
+    ElMessage.success(`已清空 ${res.deleted || 0} 条排课记录`)
+    notifySheetsChanged([editingId.value])
+    emit('cleared')
+  } catch (e) {
+    ElMessage.error(e.message)
   }
 }
 </script>
