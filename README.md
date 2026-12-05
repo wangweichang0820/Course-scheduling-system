@@ -70,13 +70,6 @@ Course scheduling system/
 # 首次：起 MySQL 容器
 wsl -d Ubuntu-22.04 -- docker compose -f "/mnt/d/project/Course scheduling system/docker-compose.yml" up -d
 
-# 已导入软著申请数据快照
-# 源文件：Sch_Clas_MS/backup/anon_db/stuinfo_anon_20261121_171931.sql.gz
-```
-
-连接信息在 `backend/.env` 中配置（`DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME`）。
-`AUTO_CREATE_TABLES=false`、`AUTO_SEED=false`，避免启动时改写软著快照数据。
-
 ### 2. 后端
 
 ```powershell
